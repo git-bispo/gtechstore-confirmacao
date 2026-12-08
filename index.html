@@ -32,10 +32,9 @@
   function parseParams(str) {
     var out = {};
     if (!str) return out;
-    var q = str.indexOf("?");
-    if (q >= 0) str = str.slice(q + 1);
     var h = str.indexOf("#");
-    if (h >= 0) str = str.slice(0, h);
+    if (h >= 0 && str.indexOf("=") > h) str = str.slice(h + 1);
+    str = str.replace(/\?/g, "&");
     str.split("&").forEach(function (pair) {
       var i = pair.indexOf("=");
       if (i > 0) out[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, " "));
@@ -67,6 +66,7 @@
     lines.push("Olá! Acabei de pagar meu pedido na GTech Store 🍎");
     lines.push("");
     lines.push("🧾 Pedido: " + p.order_nsu);
+    if (p.produto) lines.push("📱 Produto: " + p.produto);
     if (label) lines.push(icon + " Pagamento: " + label);
     lines.push("");
     lines.push("Pode confirmar o recebimento? Obrigado!");
@@ -86,6 +86,7 @@
     var label = methodLabel(p.capture_method);
     var html = '<div class="icon ok">✓</div><h1>Pagamento recebido!</h1>';
     html += '<p>Pedido <span class="order">' + p.order_nsu + "</span>" + (label ? " · " + label : "") + "</p>";
+    if (p.produto) html += "<p>" + p.produto + "</p>";
     html += "<p>Toque no botão abaixo para confirmar com a loja pelo WhatsApp.</p>";
     if (p.receipt_url) html += '<a class="btn receipt" href="' + p.receipt_url + '" target="_blank" rel="noopener">Ver comprovante</a>';
     html += '<a class="btn whats" href="https://wa.me/' + WHATS + "?text=" + encodeURIComponent(confirmationText(p)) + '" target="_blank" rel="noopener">Confirmar no WhatsApp</a>';
