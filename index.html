@@ -61,13 +61,26 @@
     return m;
   }
   function confirmationText(p) {
-    var parts = [];
-    if (p.slug) parts.push("slug=" + p.slug);
-    if (p.transaction_nsu) parts.push("transacao=" + p.transaction_nsu);
-    if (p.capture_method) parts.push("metodo=" + p.capture_method);
-    var t = "Olá! Acabei de pagar o pedido " + p.order_nsu + " na GTech Store.";
-    if (parts.length) t += " Confirmação: " + parts.join(" ");
-    return t;
+    var label = methodLabel(p.capture_method);
+    var icon = label === "Pix" ? "⚡" : "💳";
+    var lines = [];
+    lines.push("Olá! Acabei de pagar meu pedido na GTech Store 🍎");
+    lines.push("");
+    lines.push("🧾 Pedido: " + p.order_nsu);
+    if (label) lines.push(icon + " Pagamento: " + label);
+    lines.push("");
+    lines.push("Pode confirmar o recebimento? Obrigado!");
+    var codes = [];
+    if (p.slug) codes.push(p.slug);
+    if (p.transaction_nsu) codes.push(p.transaction_nsu);
+    if (p.capture_method) codes.push(p.capture_method);
+    if (codes.length) {
+      lines.push("");
+      lines.push("——————————");
+      lines.push("Código de confirmação (não apagar):");
+      lines.push(codes.join(" · "));
+    }
+    return lines.join("\n");
   }
   function renderSuccess(p) {
     var label = methodLabel(p.capture_method);
