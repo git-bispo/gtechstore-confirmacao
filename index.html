@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmação de Pagamento — GTech Store</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #14213d; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; }
+  .card { background: #fff; border-radius: 20px; padding: 36px 28px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 8px 30px rgba(20,33,61,.08); }
+  .icon { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .ok { background: #e7f8ee; color: #1a9e4b; }
+  .warn { background: #fdf3e3; color: #d97706; }
+  h1 { font-size: 26px; margin-bottom: 12px; }
+  p { color: #5b6b82; line-height: 1.5; margin-bottom: 12px; }
+  .order { font-weight: 700; color: #14213d; }
+  .btn { display: block; width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; text-decoration: none; margin-top: 12px; }
+  .whats { background: #25d366; color: #fff; }
+  .copy { background: #14213d; color: #fff; }
+  .receipt { background: #eef2f7; color: #14213d; }
+  input { width: 100%; padding: 13px; border: 1px solid #d5dde8; border-radius: 12px; font-size: 15px; margin-top: 10px; }
+  .hint { font-size: 13px; color: #8494ab; margin-top: 8px; }
+  footer { margin-top: 22px; color: #5b6b82; font-size: 14px; text-align: center; max-width: 440px; }
+</style>
+</head>
+<body>
+<div class="card" id="card"></div>
+<footer><strong>GTech Store</strong> — obrigado pela compra! Assim que confirmarmos, separamos seu pedido.</footer>
+<script>
+(function () {
+  var WHATS = "5545998598195";
+  function parseParams(str) {
+    var out = {};
+    if (!str) return out;
+    var q = str.indexOf("?");
+    if (q >= 0) str = str.slice(q + 1);
+    var h = str.indexOf("#");
+    if (h >= 0) str = str.slice(0, h);
+    str.split("&").forEach(function (pair) {
+      var i = pair.indexOf("=");
+      if (i > 0) out[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, " "));
+    });
+    return out;
+  }
+  function collect() {
+    var sources = [location.search, location.hash, document.referrer];
+    try { sources.push(window.top.location.search); } catch (e) {}
+    try { sources.push(window.parent.location.search); } catch (e) {}
+    var p = {};
+    sources.forEach(function (s) {
+      var got = parseParams(s || "");
+      Object.keys(got).forEach(function (k) { if (!p[k]) p[k] = got[k]; });
+    });
+    return p;
+  }
+  function methodLabel(m) {
+    if (!m) return "";
+    m = String(m).toLowerCase();
+    if (m.indexOf("pix") >= 0) return "Pix";
+    if (m.indexOf("credit") >= 0 || m.indexOf("card") >= 0 || m.indexOf("cart") >= 0) return "Cartão de crédito";
+    return m;
+  }
+  function confirmationText(p) {
+    var parts = [];
+    if (p.slug) parts.push("slug=" + p.slug);
+    if (p.transaction_nsu) parts.push("transacao=" + p.transaction_nsu);
+    if (p.capture_method) parts.push("metodo=" + p.capture_method);
+    var t = "Olá! Acabei de pagar o pedido " + p.order_nsu + " na GTech Store.";
+    if (parts.length) t += " Confirmação: " + parts.join(" ");
+    return t;
+  }
+  function renderSuccess(p) {
+    var label = methodLabel(p.capture_method);
+    var html = '<div class="icon ok">✓</div><h1>Pagamento recebido!</h1>';
+    html += '<p>Pedido <span class="order">' + p.order_nsu + "</span>" + (label ? " · " + label : "") + "</p>";
+    html += "<p>Toque no botão abaixo para confirmar com a loja pelo WhatsApp.</p>";
+    if (p.receipt_url) html += '<a class="btn receipt" href="' + p.receipt_url + '" target="_blank" rel="noopener">Ver comprovante</a>';
+    html += '<a class="btn whats" href="https://wa.me/' + WHATS + "?text=" + encodeURIComponent(confirmationText(p)) + '" target="_blank" rel="noopener">Confirmar no WhatsApp</a>';
+    html += '<button class="btn copy" id="copyBtn">Copiar confirmação</button>';
+    document.getElementById("card").innerHTML = html;
+    document.getElementById("copyBtn").addEventListener("click", function () {
+      var btn = this;
+      function done() { btn.textContent = "Confirmação copiada ✓"; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(confirmationText(p)).then(done, function () { fallbackCopy(); });
+      } else { fallbackCopy(); }
+      function fallbackCopy() {
+        var ta = document.createElement("textarea");
+        ta.value = confirmationText(p); document.body.appendChild(ta);
+        ta.select(); try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  }
+  function renderFallback() {
+    var html = '<div class="icon warn">!</div><h1>Nenhum pagamento identificado</h1>';
+    html += "<p>Não conseguimos ler os códigos do seu pagamento automaticamente — mas se você já pagou, está tudo certo: é só confirmar com a loja por um dos caminhos abaixo.</p>";
+    html += '<input id="pasteField" type="text" placeholder="Cole o endereço completo desta página ou o código do seu pedido">';
+    html += '<p class="hint">O endereço completo aparece na barra do navegador, depois do ?. Com ele, montamos sua confirmação na hora.</p>';
+    html += '<a class="btn whats" href="https://wa.me/' + WHATS + '" target="_blank" rel="noopener">Confirmar no WhatsApp</a>';
+    html += '<p class="hint">Sem o código em mãos? Toque no botão acima e avise a loja — a gente localiza seu pagamento por lá.</p>';
+    document.getElementById("card").innerHTML = html;
+    document.getElementById("pasteField").addEventListener("input", function () {
+      var v = this.value.trim();
+      if (!v) return;
+      var p = parseParams(v);
+      if (!p.order_nsu && v.indexOf("=") < 0 && v.indexOf(" ") < 0) p = { order_nsu: v };
+      if (p.order_nsu) renderSuccess(p);
+    });
+  }
+  var p = collect();
+  if (p.order_nsu) renderSuccess(p); else renderFallback();
+})();
+</script>
+</body>
+</html>
